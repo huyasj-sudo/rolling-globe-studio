@@ -11,6 +11,8 @@ sys.argv = _argv
 from render import (ease, ease_out, back_out, win, text_img, badge, label, paste_center, bez, arrow, ring,
                     noto, F_TITLE, F_LABEL, F_LABEL_BIG, F_SMALL, YEL, WHITE, RED, BLUE, GOLD, WID, HEI, FPS)
 from PIL import ImageFont
+import clips as CL
+CLIPS = []
 
 # ---------------- timing ----------------
 WORDS = json.load(open(os.path.join(HERE, "tts/words.json")))
@@ -354,6 +356,10 @@ def render_frame(t, bases, static):
     aff = (a / k, b / k, c / k, dd / k, e / k, f / k)
     frame = bases[lvl].transform((WID, HEI), Image.AFFINE, aff, resample=Image.BILINEAR, fillcolor=(9, 24, 40)).convert("RGBA")
     draw_scene(frame, t, cam)
+    cf = CL.frame_at(CLIPS, t)
+    if cf:
+        im, al = cf
+        frame = Image.blend(frame, im, al) if al < 0.999 else im
     frame.alpha_composite(static)
     ImageDraw.Draw(frame).rectangle((0, 0, int(WID * t / END), 10), fill=YEL + (255,))
     if t < T[10] - 0.1:
@@ -361,7 +367,9 @@ def render_frame(t, bases, static):
     return frame.convert("RGB")
 
 def worker(args):
+    global CLIPS
     k, a, b, out = args
+    CLIPS = CL.load(HERE)
     bases, _ = build_base(); static = build_static()
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WID}x{HEI}", "-r", str(FPS),
                           "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
@@ -380,12 +388,14 @@ if __name__ == "__main__":
         for nm, p in PL.items():
             x, y = g2m(*p); print(nm, "LAND" if lm[int(y), int(x)] else "sea")
     elif cmd == "preview":
+        CLIPS = CL.load(HERE)
         bases, _ = build_base(); static = build_static()
         ims = [render_frame(float(ts), bases, static).resize((360, 640)) for ts in sys.argv[2:]]
         sheet = Image.new("RGB", (360 * len(ims), 640))
         for i, im in enumerate(ims): sheet.paste(im, (i * 360, 0))
         sheet.save(os.path.join(HERE, "prev.jpg"), quality=88)
     elif cmd == "video":
+        CL.load(HERE)  # extract clip frames once before the workers start
         from multiprocessing import Pool
         n = 4; cuts = [NFRAMES * k // n for k in range(n + 1)]
         jobs = [(k, cuts[k], cuts[k + 1], os.path.join(HERE, f"part{k}.mp4")) for k in range(n)]
