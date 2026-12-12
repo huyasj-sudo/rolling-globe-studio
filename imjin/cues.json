@@ -1,0 +1,7 @@
+[
+  {"sound": "war_horn",      "at": 0.2,  "gain": 0.45, "why": "1592년 일본군 상륙 (오프닝)"},
+  {"sound": "army_marching", "at": 16.9, "gain": 0.65, "why": "육군은 북으로 달리고"},
+  {"sound": "low_gong",      "at": 27.1, "gain": 0.25, "why": "학익진을 펼칩니다"},
+  {"sound": "cannon_boom",   "at": 30.4, "gain": 0.60, "why": "59척 격침"},
+  {"sound": "sword_clash",   "at": 42.6, "gain": 1.0, "why": "의병의 습격"}
+]

@@ -37,3 +37,33 @@ def bed(episode, n, sr, duck=None):
     out[:] = a * c.get("gain", 0.18)
     print("ambience: ocean_bed on", episode)
     return out
+
+
+def cues(ep_dir, n, sr):
+    """Short CC0 effects at chosen moments, from <ep_dir>/cues.json:
+    [{"sound": "cannon_boom", "at": 30.4, "gain": 0.6}, ...]  (files in sounds/sfx/).
+    Each clip is already 2-3 s long. Returns float32 array of length n."""
+    out = np.zeros(n, np.float32)
+    p = os.path.join(ep_dir, "cues.json")
+    if not os.path.exists(p):
+        return out
+    for c in json.load(open(p)):
+        a = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i",
+            os.path.join(ROOT, "sounds", "sfx", c["sound"] + ".mp3"), "-f", "f32le", "-ac", "1",
+            "-ar", str(sr), "-"], capture_output=True, check=True).stdout, np.float32).copy()
+        a /= np.abs(a).max() + 1e-9
+        s0 = int(c["at"] * sr)
+        if s0 >= n:
+            continue
+        a = a[: n - s0]
+        out[s0:s0 + len(a)] += a * c.get("gain", 0.5)
+    print("cues:", len(json.load(open(p))), "effects")
+    return out
+
+
+def soft_limit(x, k=0.89):
+    """Keep peaks under k without lowering the whole mix."""
+    t = k * 0.8
+    o = np.abs(x) > t
+    x[o] = np.sign(x[o]) * (t + (k - t) * np.tanh((np.abs(x[o]) - t) / (k - t)))
+    return x

@@ -1,6 +1,6 @@
 {
   "ocean_bed": {
-    "enabled": true,
+    "enabled": false,
     "file": "sounds/ocean_waves_felixblume.mp3",
     "gain": 0.10,
     "skip_episodes": ["korea", "imjin"]

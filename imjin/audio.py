@@ -64,4 +64,6 @@ for c in (_j.load(open(_cj)) if os.path.exists(_cj) else []):
 
 mix=voice+bgm*0.22*duck+sfx*0.6+amb*(0.5+0.5*duck)
 fo=int(1.0*SR); mix[-fo:]*=np.linspace(1,0,fo)
-mix=mix/np.abs(mix).max()*0.89; mix.astype(np.float32).tofile(f'{D}/mix.f32'); print('audio ok', round(len(mix)/SR,2))
+mix=mix/np.abs(mix).max()*0.89
+sys.path.insert(0, os.path.dirname(D)); import ambience as AM
+mix=AM.soft_limit(mix+AM.cues(D, N, SR)); mix.astype(np.float32).tofile(f'{D}/mix.f32'); print('audio ok', round(len(mix)/SR,2))

@@ -20,10 +20,12 @@
 - 지도는 Natural Earth 실데이터만. AI 이미지 지도 금지. 역사물에는 현대 국경선(휴전선 등)을 그리지 않는다 (`imjin.py`의 해안선만 그리는 방식).
 - 1~2초마다 화면에 움직임. 화면 위 고정 제목 2줄(흰색/노란색), 아래 가라오케 자막(핵심어 노란색).
 - 배경음·효과음은 합성 또는 CC0(퍼블릭 도메인) 외부 소리만. 저작권 음원 금지. 외부 소리는 sounds/ 에 두고 sounds/CREDITS.md 에 출처를 적는다.
-- 파도 소리 배경(ocean_bed, Openverse CC0, felix.blume): 2026-12-12 이후 새 편부터 적용. 새 편의 audio.py에서
-  `import ambience` 후 `mix += ambience.bed(<편 이름>, N, SR, duck)` 로 넣는다. 켜고 끄기는 sounds/config.json.
-- 사용자가 "파도 소리 빼줘"(또는 "오픈버스 소리 빼줘")라고 하면 sounds/config.json 의 ocean_bed.enabled 를 false 로 바꾸고,
-  그 편을 다시 빌드한다. 특정 편에서만 빼려면 skip_episodes 에 편 이름을 넣는다. 다시 넣어달라면 true.
+- 효과음 큐: 장면에 맞는 CC0 효과음을 2~3초씩 적재적소에 넣는다. 편 폴더의 cues.json
+  ([{"sound": "<sounds/sfx 파일명>", "at": 초, "gain": 0.3~1.0, "why": "장면"}]) 에 적고, audio.py 끝에서
+  `mix = ambience.soft_limit(mix + ambience.cues(편 폴더, N, SR))`. 내레이션 핵심 단어 시점(tts/words.json)에 맞춘다.
+  한 편에 4~6개, 효과음이 내레이션보다 크지 않게. 새 소리가 필요하면 Openverse에서 license=cc0 로만 찾고 CREDITS.md 에 적는다.
+- 사용자가 "효과음 빼줘"라고 하면 그 편의 cues.json 을 [] 로 비우고 다시 빌드한다. 특정 소리만 빼달라면 그 줄만 지운다.
+- 파도 소리 배경(ocean_bed)은 사용자가 거슬린다고 해서 꺼 두었다 (sounds/config.json enabled=false). 다시 원하면 true.
 - 반복 콘텐츠 판정을 피하려고 편마다 장면 구성과 그래픽 요소를 바꾼다.
 
 ## 빌드
