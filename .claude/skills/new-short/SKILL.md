@@ -18,6 +18,6 @@ description: 굴러라지구본 채널의 새 지도 애니메이션 쇼츠(대�
    - `draw_scene()`: 장면별 그래픽. `win(t,a,b)`로 나타남/사라짐, `badge`, `label`, `arrow`, `dashes`, `ship`, `burst`, `ring`.
    - `TITLE1/TITLE2`: 위쪽 고정 제목 (각 9자 안팎).
 6. **미리보기**: `python3 <편>.py preview 3 10 20 30 40 50` → `prev.jpg`를 보고 겹침, 화면 밖 라벨, 지도 위 오류를 고친다.
-7. **audio.py**: 효과음 타이밍을 새 장면에 맞춘다.
+7. **audio.py**: 효과음 타이밍을 새 장면에 맞춘다. 파도 소리 배경을 넣는다: `import ambience` → `mix += ambience.bed('<편 이름>', N, SR, duck)` (sounds/config.json 에서 꺼져 있으면 자동으로 무음).
 8. **빌드**: `./build.sh <편>` → `out/`. 프레임 시트로 QA, 음량 확인.
 9. **전달**: mp4를 사용자에게 보내고, 사실관계 메모와 확인 못 한 점(소리)을 함께 알린다.

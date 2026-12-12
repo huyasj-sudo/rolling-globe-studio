@@ -19,7 +19,11 @@
 - 숫자·인용은 출처 확인 후 사용. 단순화한 통설은 사용자에게 따로 알린다.
 - 지도는 Natural Earth 실데이터만. AI 이미지 지도 금지. 역사물에는 현대 국경선(휴전선 등)을 그리지 않는다 (`imjin.py`의 해안선만 그리는 방식).
 - 1~2초마다 화면에 움직임. 화면 위 고정 제목 2줄(흰색/노란색), 아래 가라오케 자막(핵심어 노란색).
-- 배경음·효과음은 합성만. 저작권 음원 금지.
+- 배경음·효과음은 합성 또는 CC0(퍼블릭 도메인) 외부 소리만. 저작권 음원 금지. 외부 소리는 sounds/ 에 두고 sounds/CREDITS.md 에 출처를 적는다.
+- 파도 소리 배경(ocean_bed, Openverse CC0, felix.blume): 2026-12-12 이후 새 편부터 적용. 새 편의 audio.py에서
+  `import ambience` 후 `mix += ambience.bed(<편 이름>, N, SR, duck)` 로 넣는다. 켜고 끄기는 sounds/config.json.
+- 사용자가 "파도 소리 빼줘"(또는 "오픈버스 소리 빼줘")라고 하면 sounds/config.json 의 ocean_bed.enabled 를 false 로 바꾸고,
+  그 편을 다시 빌드한다. 특정 편에서만 빼려면 skip_episodes 에 편 이름을 넣는다. 다시 넣어달라면 true.
 - 반복 콘텐츠 판정을 피하려고 편마다 장면 구성과 그래픽 요소를 바꾼다.
 
 ## 빌드
