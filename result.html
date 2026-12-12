@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하품은 왜 옮을까?</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f172a; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, 100vh); height: min(100vw, 100vh); display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1080"></canvas>
+<script>
+// 1080×1080, 10초. render(t)는 t초의 화면을 그리는 순수 함수. window.seek(t)로 특정 시점을 그린다.
+const W = 1080, H = 1080, DURATION = 10;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR","WenQuanYi Zen Hei",sans-serif';
+const INK = '#111';
+const GROUND = 900;
+
+// ---------- 보조 함수 ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ss = (a, b, t) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+const env = (t, a, b, c, d) => ss(a, b, t) * (1 - ss(c, d, t));          // a→b 올라가 c→d 내려옴
+const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const blinking = (t, times) => times.some(b => t >= b && t < b + 0.16);
+const rad = d => d * Math.PI / 180;
+
+function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+function ellipse(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
+
+// ---------- 배경 ----------
+const CLOUDS = [
+  { x: 80,  y: 300, s: 1.0,  v: 12 },
+  { x: 560, y: 170, s: 0.85, v: 18 },
+  { x: 860, y: 340, s: 0.65, v: 9 },
+  { x: 330, y: 120, s: 0.6,  v: 15 },
+];
+
+function drawCloud(x, y, s) {
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  const puffs = [[0, 0, 48], [45, -22, 56], [100, -5, 50], [140, 12, 36], [-40, 14, 34], [55, 18, 44]];
+  ctx.beginPath();
+  for (const [dx, dy, r] of puffs) { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); }
+  ctx.fill();
+}
+
+function drawBackground(t) {
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+  sky.addColorStop(0, '#6ec3f4');
+  sky.addColorStop(1, '#cfeeff');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  for (const c of CLOUDS) {
+    const span = W + 420;
+    const x = ((c.x + c.v * t + 220) % span + span) % span - 220;
+    drawCloud(x, c.y, c.s);
+  }
+
+  // 먼 풀숲
+  ctx.fillStyle = '#7cc77a';
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND);
+  for (let x = 0; x <= W; x += 60) ctx.quadraticCurveTo(x + 30, GROUND - 46, x + 60, GROUND - 14);
+  ctx.lineTo(W, GROUND); ctx.closePath(); ctx.fill();
+
+  // 보도
+  ctx.fillStyle = '#d6dde6';
+  ctx.fillRect(0, GROUND, W, 66);
+  ctx.strokeStyle = '#b6c0cc'; ctx.lineWidth = 3;
+  for (let x = 0; x < W; x += 90) line(x, GROUND, x - 20, GROUND + 66);
+  ctx.fillStyle = '#9aa6b4';
+  ctx.fillRect(0, GROUND + 62, W, 10);
+
+  // 차도
+  ctx.fillStyle = '#4b5563';
+  ctx.fillRect(0, GROUND + 72, W, H - GROUND - 72);
+  ctx.fillStyle = '#f8fafc';
+  for (let x = 20; x < W; x += 160) ctx.fillRect(x, 1030, 90, 10);
+
+  // 정류장 쉘터
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.fillRect(130, 432, 820, GROUND - 432);
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 4;
+  ctx.strokeRect(130, 432, 820, GROUND - 432);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(124, 420, 14, GROUND - 420);
+  ctx.fillRect(942, 420, 14, GROUND - 420);
+  ctx.fillStyle = '#1e3a5f';
+  ctx.fillRect(100, 404, 880, 28);
+
+  // 버스 표지판
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(1014, 500, 12, GROUND - 500);
+  ctx.fillStyle = '#2563eb';
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 6;
+  ellipse(1020, 500, 44, 44); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = `800 28px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('버스', 1020, 502);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(998, 566, 44, 64);
+  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+  for (let y = 580; y < 625; y += 12) line(1004, y, 1036, y);
+}
+
+// ---------- 졸라맨 ----------
+// f: x, turn(-1 왼쪽~1 오른쪽 시선), yawn(0~1 입 벌림), arm(0~1 기지개), blink, mouthO(작은 "오" 입), bob, t
+function drawStick(f) {
+  const { x, t } = f;
+  const yawn = f.yawn || 0, arm = f.arm || 0, turn = f.turn || 0;
+  const hip = GROUND - 115 + f.bob;
+  const neck = hip - 165;
+  const r = 62;
+  const hc = { x: x, y: neck - r + 4 - yawn * 10 };
+
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  // 그림자
+  ctx.fillStyle = 'rgba(0,0,0,0.14)';
+  ellipse(x, GROUND + 6, 72, 12); ctx.fill();
+
+  ctx.strokeStyle = INK; ctx.lineWidth = 11;
+  line(x, hip, x - 38, GROUND);
+  line(x, hip, x + 38, GROUND);
+  line(x, hip, x, neck - yawn * 10);
+
+  // 팔: 위팔·아래팔 두 마디. 각도는 아래 방향 0°, 바깥쪽 +.
+  const sh = { x: x, y: neck + 28 - yawn * 8 };
+  const hands = [];
+  const tremble = Math.sin(t * 38) * 2.2 * arm * arm;
+  for (const side of [-1, 1]) {
+    const a1 = rad(lerp(20, 108, arm) + tremble);
+    const a2 = rad(lerp(10, 158, arm) + tremble);
+    const el = { x: sh.x + side * 72 * Math.sin(a1), y: sh.y + 72 * Math.cos(a1) };
+    const hd = { x: el.x + side * 66 * Math.sin(a2), y: el.y + 66 * Math.cos(a2) };
+    ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(el.x, el.y); ctx.lineTo(hd.x, hd.y); ctx.stroke();
+    hands.push({ ...hd, side });
+  }
+
+  // 기지개 떨림 선
+  if (arm > 0.75) {
+    ctx.lineWidth = 5;
+    const a = (arm - 0.75) / 0.25;
+    ctx.strokeStyle = `rgba(17,17,17,${0.7 * a})`;
+    for (const h of hands) {
+      for (let i = -1; i <= 1; i++) {
+        const ang = rad(-90 + h.side * 35 + i * 30);
+        const r1 = 22, r2 = 40;
+        line(h.x + Math.cos(ang) * r1 * h.side, h.y + Math.sin(ang) * r1, h.x + Math.cos(ang) * r2 * h.side, h.y + Math.sin(ang) * r2);
+      }
+    }
+    ctx.strokeStyle = INK;
+  }
+
+  // 머리 (큰 흰 동그라미)
+  ctx.fillStyle = '#fff';
+  ctx.lineWidth = 8;
+  ellipse(hc.x, hc.y, r, r); ctx.fill(); ctx.stroke();
+
+  // 눈
+  const tx = turn * 16;
+  const ey = hc.y - 14 - yawn * 4;
+  const closed = f.blink || yawn > 0.55;
+  ctx.fillStyle = INK; ctx.strokeStyle = INK;
+  for (const s of [-1, 1]) {
+    const ex = hc.x + tx + s * 21;
+    if (closed) {
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      if (yawn > 0.55) { ctx.moveTo(ex + s * 8, ey - 8); ctx.lineTo(ex - s * 8, ey); ctx.lineTo(ex + s * 8, ey + 8); } // 질끈 감은 눈 > <
+      else ctx.arc(ex, ey - 4, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else {
+      const er = 7.5 + (f.wide || 0) * 2;
+      ellipse(ex, ey, er, er); ctx.fill();
+    }
+  }
+
+  // 입
+  const mx = hc.x + tx * 0.8;
+  const my = hc.y + 24 + yawn * 2;
+  if (yawn > 0.04) {
+    const rx = 9 + 15 * yawn, ry = 3 + 24 * yawn;
+    ctx.fillStyle = '#5a1717';
+    ctx.lineWidth = 5;
+    ellipse(mx, my, rx, ry); ctx.fill();
+    ctx.save(); ellipse(mx, my, rx, ry); ctx.clip();
+    ctx.fillStyle = '#f08a9a';
+    ellipse(mx, my + ry * 0.9, rx * 0.8, ry * 0.55); ctx.fill();
+    ctx.restore();
+    ellipse(mx, my, rx, ry); ctx.stroke();
+  } else if ((f.mouthO || 0) > 0.05) {
+    ctx.lineWidth = 5;
+    ctx.fillStyle = '#5a1717';
+    ellipse(mx, my, 5 + 3 * f.mouthO, 5 + 5 * f.mouthO); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(mx, my - 12, 16, 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke();
+  }
+
+  return { head: hc, r };
+}
+
+// ---------- 말풍선 ----------
+function bubble(cx, cy, w, h, tipX, tipY, text, size, k, alpha) {
+  if (k <= 0 || alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(tipX, tipY); ctx.scale(k, k); ctx.translate(-tipX, -tipY);
+  const x0 = cx - w / 2, y0 = cy - h / 2, x1 = cx + w / 2, y1 = cy + h / 2, rr = 40;
+  const bx = clamp(tipX, x0 + rr + 26, x1 - rr - 26);
+  ctx.beginPath();
+  ctx.moveTo(x0 + rr, y0);
+  ctx.arcTo(x1, y0, x1, y1, rr);
+  ctx.arcTo(x1, y1, x0, y1, rr);
+  ctx.lineTo(bx + 22, y1);
+  ctx.lineTo(tipX, tipY);
+  ctx.lineTo(bx - 22, y1);
+  ctx.arcTo(x0, y1, x0, y0, rr);
+  ctx.arcTo(x0, y0, x1, y0, rr);
+  ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.font = `900 ${size}px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy + 3);
+  ctx.restore();
+}
+
+// ---------- 점선 시선 화살표 ----------
+function gazeArrow(p0, c, p2, prog, alpha, t) {
+  if (prog <= 0 || alpha <= 0) return;
+  const B = u => ({
+    x: (1 - u) * (1 - u) * p0.x + 2 * (1 - u) * u * c.x + u * u * p2.x,
+    y: (1 - u) * (1 - u) * p0.y + 2 * (1 - u) * u * c.y + u * u * p2.y,
+  });
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.setLineDash([16, 14]);
+  ctx.lineDashOffset = -t * 45;
+  ctx.beginPath();
+  const N = 48;
+  for (let i = 0; i <= N; i++) {
+    const p = B(prog * i / N);
+    if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // 화살촉
+  const u = prog;
+  const d = { x: 2 * (1 - u) * (c.x - p0.x) + 2 * u * (p2.x - c.x), y: 2 * (1 - u) * (c.y - p0.y) + 2 * u * (p2.y - c.y) };
+  const ang = Math.atan2(d.y, d.x);
+  const tip = B(u);
+  ctx.fillStyle = '#e11d48';
+  ctx.beginPath();
+  ctx.moveTo(tip.x + Math.cos(ang) * 14, tip.y + Math.sin(ang) * 14);
+  ctx.lineTo(tip.x + Math.cos(ang + 2.5) * 22, tip.y + Math.sin(ang + 2.5) * 22);
+  ctx.lineTo(tip.x + Math.cos(ang - 2.5) * 22, tip.y + Math.sin(ang - 2.5) * 22);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- 제목 ----------
+function drawTitle() {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.font = `900 92px ${FONT}`;
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 16;
+  ctx.strokeText('하품은 왜 옮을까?', W / 2, 115);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('하품은 왜 옮을까?', W / 2, 115);
+  ctx.font = `800 58px ${FONT}`;
+  ctx.lineWidth = 12;
+  ctx.strokeText('뇌는 본 걸 따라 해요', W / 2, 210);
+  ctx.fillStyle = '#ffd23f';
+  ctx.fillText('뇌는 본 걸 따라 해요', W / 2, 210);
+}
+
+// ---------- 장면 ----------
+// 0.0~1.5  셋이 정류장에서 대기
+// 1.5~4.7  가운데가 기지개 펴며 크게 하품 (말풍선 2.0~5.0)
+// 3.0~5.9  오른쪽이 고개를 돌려 쳐다봄 (점선 화살표)
+// 5.0~7.8  오른쪽도 따라 하품 (말풍선 5.4~8.0)
+// 8.2~10   왼쪽이 고개를 돌려 쳐다보며 입이 벌어지기 시작 (다음 차례 암시)
+function render(t) {
+  t = clamp(t, 0, DURATION);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  drawBackground(t);
+
+  const midYawn = env(t, 1.5, 2.4, 3.9, 4.7);
+  const rightTurn = -ss(3.0, 3.4, t) * (1 - ss(7.9, 8.5, t));
+  const rightYawn = env(t, 5.0, 5.8, 7.0, 7.8);
+  const leftTurn = ss(8.2, 8.6, t);
+  const leftO = ss(8.9, 9.4, t);
+
+  drawStick({ x: 270, t, turn: leftTurn, wide: leftTurn, mouthO: leftO,
+    blink: blinking(t, [1.0, 4.2, 6.6]), bob: Math.sin(t * 2.1 + 0.4) * 3 });
+  drawStick({ x: 540, t, yawn: midYawn, arm: midYawn,
+    blink: blinking(t, [0.7, 5.6, 8.0]), bob: Math.sin(t * 2.3 + 2.0) * 3 });
+  drawStick({ x: 810, t, turn: rightTurn, yawn: rightYawn, arm: rightYawn * 0.85,
+    blink: blinking(t, [1.8, 9.3]), bob: Math.sin(t * 1.9 + 4.1) * 3 });
+
+  // 오른쪽 → 가운데 시선
+  gazeArrow({ x: 772, y: 528 }, { x: 695, y: 420 }, { x: 612, y: 532 },
+    ss(3.3, 4.1, t), 1 - ss(5.4, 5.9, t), t);
+
+  // 말풍선
+  if (t >= 2.0) bubble(400, 315, 360, 124, 505, 492, '하아아암', 66,
+    easeOutBack(clamp((t - 2.0) / 0.35)), 1 - ss(4.6, 5.0, t));
+  if (t >= 5.4) bubble(860, 330, 270, 112, 830, 494, '하아암~', 54,
+    easeOutBack(clamp((t - 5.4) / 0.35)), 1 - ss(7.6, 8.0, t));
+
+  drawTitle();
+}
+
+// ---------- 재생 ----------
+let paused = false, cur = 0, start = performance.now();
+function frame(now) {
+  if (!paused) { cur = ((now - start) / 1000) % DURATION; render(cur); }
+  requestAnimationFrame(frame);
+}
+window.DURATION = DURATION;
+window.render = render;
+window.seek = function (t) { paused = true; cur = clamp(+t || 0, 0, DURATION); render(cur); return cur; };
+window.play = function () { paused = false; start = performance.now() - cur * 1000; };
+window.pause = function () { paused = true; };
+render(0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
