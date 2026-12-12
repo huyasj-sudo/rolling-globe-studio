@@ -17,7 +17,7 @@ def _cfg():
 
 def _decode(path, sr):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-ac", "1",
-                          "-ar", str(sr), "-"], capture_output=True, check=True).stdout
+                          "-ar", str(sr), "-af", "lowpass=f=1800", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).copy()
 
 
