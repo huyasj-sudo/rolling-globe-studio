@@ -42,12 +42,26 @@ def boom(L=1.2):
     return (np.sin(2*np.pi*(40+80*np.exp(-tt*12))*tt)*np.exp(-tt*3.5)+rng.normal(0,0.3,n)*np.exp(-tt*15)).astype(np.float32)
 T,WT=R.T,R.WT
 for at in [T[5]+0.1, T[6]+0.2, T[7]-0.05, T[8]-0.05, T[9]-0.05, T[10]-0.2]: add(whoosh(),at,0.5)
-for at in [T[0]+0.4, T[1], WT(2,5), WT(3,2), WT(5,6)-0.2, WT(6,2), T[7]+1.2, T[9]]: add(pop(),at,0.35)
+for at in [R.HOOK, T[1], WT(2,5), WT(3,2), WT(5,6)-0.2, WT(6,2), T[7]+1.2, T[9]]: add(pop(),at,0.35)
 for k in range(10): add(boom(0.8), WT(6,3)+k*0.12, 0.25)
 add(boom(), WT(6,6), 0.8)
 for k in range(6): add(boom(0.5), T[8]+0.7+k*0.38, 0.3)
 add(boom(1.6), T[11], 0.6)
 env=lfilter([1-0.9995],[1,-0.9995],np.abs(voice)).astype(np.float32); duck=1-0.55*np.clip(env/0.05,0,1)
-mix=voice+bgm*0.22*duck+sfx*0.6
+# Gemini/B-roll clip sound (waves, cannon) under the narration
+import json as _j
+amb=np.zeros(N,np.float32)
+_cj=os.path.join(D,'clips.json')
+for c in (_j.load(open(_cj)) if os.path.exists(_cj) else []):
+    src=os.path.join(D,c['file'])
+    if not os.path.exists(src): continue
+    a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',str(c.get('src',0)),'-t',str(c['dur']+0.4),'-i',src,'-f','f32le','-ac','1','-ar',str(SR),'-'],capture_output=True).stdout,np.float32).copy()
+    if not len(a): continue
+    a=a/max(1e-6,np.abs(a).max())
+    fi,fo=int(0.05*SR),int(0.4*SR); a[:fi]*=np.linspace(0,1,fi); a[-fo:]*=np.linspace(1,0,fo)
+    s0=int(c['at']*SR); amb[s0:s0+len(a)]+=a[:N-s0]*c.get('audio',0.4)
+    add(whoosh(0.7), c['at']+c['dur']-0.35, 0.45)
+
+mix=voice+bgm*0.22*duck+sfx*0.6+amb*(0.5+0.5*duck)
 fo=int(1.0*SR); mix[-fo:]*=np.linspace(1,0,fo)
 mix=mix/np.abs(mix).max()*0.89; mix.astype(np.float32).tofile(f'{D}/mix.f32'); print('audio ok', round(len(mix)/SR,2))

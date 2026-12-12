@@ -13,6 +13,9 @@ from render import (ease, ease_out, back_out, win, text_img, badge, label, paste
 from PIL import ImageFont
 import clips as CL
 CLIPS = []
+_cj = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clips.json")
+_hook = [c for c in (json.load(open(_cj)) if os.path.exists(_cj) else []) if c["at"] < 0.1]
+HOOK = (_hook[0]["at"] + _hook[0]["dur"]) if _hook else 0.7   # map animation starts after an opening clip
 
 # ---------------- timing ----------------
 WORDS = json.load(open(os.path.join(HERE, "tts/words.json")))
@@ -210,7 +213,7 @@ def draw_scene(frame, t, cam):
         paste_center(ov, label("나고야성 (일본 본진)", F_SMALL, (255, 200, 140)), x + 10, y + 34, alpha=sa)
 
     # --- army route Busan -> Hanyang -> Pyongyang
-    p1 = ease_out((t - T[0] - 0.4) / 4.2)
+    p1 = ease_out((t - HOOK) / max(1.2, WT(0, 8) + 0.5 - HOOK))
     p2 = ease_out((t - WT(3, 3)) / 2.2)
     if p1 > 0:
         col = RED
@@ -236,7 +239,7 @@ def draw_scene(frame, t, cam):
         # D+ counter
         if t < T[1] + 1.0:
             dd = 1 + int(19 * min(1, p1 / 0.98))
-            paste_center(ov, badge(f"상륙 D+{dd}", (200, 40, 40)), 540, 560, back_out((t - T[0] - 0.4) / 0.35), win(t, T[0] + 0.4, T[1] + 1.0))
+            paste_center(ov, badge(f"상륙 D+{dd}", (200, 40, 40)), 540, 560, back_out((t - HOOK) / 0.35), win(t, HOOK, T[1] + 1.0))
         # Pyongyang halt
         if stop:
             x, y = G(*PL["평양"])
@@ -331,7 +334,7 @@ def draw_scene(frame, t, cam):
         paste_center(ov, badge("곡창 전라도", (180, 130, 20)), x, y, back_out((t - T[9]) / 0.4), ja)
 
     # --- date chips
-    chip(ov, "1592년 4월 · 부산 상륙", win(t, T[0] + 0.2, T[1] - 0.2) * 1.0)
+    chip(ov, "1592년 4월 · 부산 상륙", win(t, HOOK, T[1] - 0.2) * 1.0)
 
     frame.alpha_composite(ov)
 
