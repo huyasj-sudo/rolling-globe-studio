@@ -1,0 +1,13 @@
+assets/
+tts/
+imjin/tts/
+*.npz
+part*.mp4
+parts.txt
+mix.f32
+prev*.png
+prev*.jpg
+qa.jpg
+sheet*.jpg
+out/
+__pycache__/
