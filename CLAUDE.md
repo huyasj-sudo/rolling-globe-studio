@@ -33,6 +33,18 @@
 - 확인: 프레임 시트를 뽑아 눈으로 점검(`ffmpeg -vf fps=1/2.7,scale=180:-1,tile=10x2`), 음량은 `ebur128`로 -16~-18 LUFS.
 - Claude는 오디오를 들을 수 없다. 사용자에게 소리 확인을 요청한다.
 
+## 교차 분석 (Claude + 제미나이)
+- 사용자가 분석·보고서를 요청하면 Claude가 직접 분석하고, 같은 질문과 자료를 제미나이에게도 보낸다.
+  보고서는 "둘 다 동의 / 의견 갈림 / 각자 근거 / 최종 판단" 순서로 정리한다.
+- 1순위: 사용자의 Google AI Pro 구독으로 `agy` 사용 (Gemini 4 계열).
+  `agy -p "질문" --model gemini-4-carbon-high --print-timeout 280s` (작업 폴더는 스크래치패드에서).
+  컨테이너가 새로 뜨면 설치와 로그인이 사라진다. 그때는
+  1) `curl -fsSL https://antigravity.google/cli/install.sh | bash` (~/.local/bin/agy)
+  2) fifo로 stdin을 열어 둔 채 `agy login`을 백그라운드로 실행 → 출력된 URL을 사용자에게 주고,
+     사용자가 붙여넣은 일회용 인증 코드를 fifo에 쓴다. "Signed in as ... (Google AI Pro)"를 확인한다.
+- 2순위(로그인 못 할 때): `python3 gemini.py "질문" [파일...]` — 무료 API 키, Flash만 됨(Pro는 429).
+  키는 환경의 Network secrets(generativelanguage.googleapis.com, 헤더 x-goog-api-key)에 있다.
+
 ## 주의
 - 생성물(mp4, tts, npz)은 커밋하지 않는다.
 - TTS 프록시는 `HTTPS_PROXY` 환경변수를 쓴다.
